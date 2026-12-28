@@ -1,0 +1,23 @@
+name: runtime-end-of-life
+on:
+  schedule:
+    - cron: "15 8 * * 1"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    # The schedule runs in your copy, not in the template itself.
+    if: github.event_name != 'schedule' || github.repository != 'changedon/runtime-end-of-life-alert'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node check.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WARN_DAYS: "180"
