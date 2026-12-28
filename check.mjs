@@ -46,12 +46,13 @@ async function openIssue(title, body) {
 
 for (const runtime of RUNTIMES.filter(({ file }) => fs.existsSync(file))) {
 	const cycle = cycleOf(runtime);
-	const { date, page } = await endOfLife(runtime.source, cycle);
+	const { date, page, date_change: moved } = await endOfLife(runtime.source, cycle);
 	const days = Math.ceil((Date.parse(date) - Date.now()) / DAY_MS);
-	console.log(`${runtime.name} ${cycle}: end of life on ${date} (${days} days)`);
+	const change = moved ? `The publisher changed this date${moved.before ? `, ${moved.before} before` : ''} (read on ${moved.read_on}): ${moved.url}` : '';
+	console.log(`${runtime.name} ${cycle}: end of life on ${date} (${days} days)${change ? `. ${change}` : ''}`);
 	if (days > Number(WARN_DAYS) || !GITHUB_TOKEN) continue;
 	await openIssue(
 		`${runtime.name} ${cycle}: end of life on ${date}`,
-		`\`${runtime.file}\` asks for ${runtime.name} ${cycle}. It gets no security fix after ${date}.\n\nDates of every version: ${page}`
+		`\`${runtime.file}\` asks for ${runtime.name} ${cycle}. It gets no security fix after ${date}.${change ? `\n\n${change}` : ''}\n\nDates of every version: ${page}`
 	);
 }
